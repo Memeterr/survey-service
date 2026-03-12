@@ -4,6 +4,7 @@ import static com.example.survey.domain.ParticipationStatus.COMPLETED;
 import static com.example.survey.domain.ParticipationStatus.FILTERED;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -68,11 +69,13 @@ public class DefaultSurveyService implements SurveyService {
 
     @Override
     public List<SurveyStatistics> getSurveyStatistics() {
+        // Group participations by survey ID
+        Map<String, List<Participation>> participationsBySurveyId = dataProvider.getParticipations().stream()
+            .collect(Collectors.groupingBy(p -> p.getSurvey().getId()));
+
         return dataProvider.getSurveys().stream()
             .map(survey -> {
-                List<Participation> surveyParticipations = dataProvider.getParticipations().stream()
-                    .filter(p -> p.getSurvey().getId().equals(survey.getId()))
-                    .toList();
+                List<Participation> surveyParticipations = participationsBySurveyId.getOrDefault(survey.getId(), List.of());
 
                 long completes = surveyParticipations.stream()
                     .filter(p -> p.getStatus() == ParticipationStatus.COMPLETED)
